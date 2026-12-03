@@ -6,6 +6,7 @@ import static com.tr4nce.rabbitauth.i18n.MessageKey.*;
 import com.tr4nce.rabbitauth.RabbitAuth;
 import com.tr4nce.rabbitauth.api.PlayerAuthenticatedEvent;
 import com.tr4nce.rabbitauth.config.AuthConfig;
+import com.tr4nce.rabbitauth.protection.DeferredLoginPayloads;
 import com.tr4nce.rabbitauth.security.Crypt;
 import com.tr4nce.rabbitauth.storage.*;
 import java.net.*;
@@ -186,11 +187,14 @@ public final class AuthService implements AutoCloseable {
                 && (session.authenticated || System.nanoTime() < session.deadline);
     }
     public void authenticate(AuthSession session) {
-        if (!current(session)) return;
+        if (session.authenticated || !current(session)) return;
         Component denied = whitelist.denial(session.player.getGameProfile().getName());
         if (denied != null) { session.rememberAllowed = false; session.player.connection.disconnect(denied); return; }
         session.authenticated = true;
         com.tr4nce.rabbitauth.protection.Protection.exit(session);
+        server.getPlayerList().sendPlayerPermissionLevel(session.player);
+        var listener = session.player.connection;
+        ((DeferredLoginPayloads) listener.getConnection()).rabbitAuth$replayLoginPayloads(listener);
         send(session.player, SUCCESS);
         NeoForge.EVENT_BUS.post(new PlayerAuthenticatedEvent(session.player));
     }

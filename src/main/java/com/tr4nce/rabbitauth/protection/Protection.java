@@ -53,6 +53,9 @@ public final class Protection {
                 throw new IllegalArgumentException("Authentication spawn needs solid ground, empty feet/head blocks and no fluids");
             return result;
         }
+        if (safe(level, spawn)) {
+            return new SavedPosition(level.dimension().location().toString(), spawn.getX() + .5, spawn.getY(), spawn.getZ() + .5, 0, 0);
+        }
         for (int radius = 0; radius <= 8; radius++) {
             for (int dx = -radius; dx <= radius; dx++) for (int dz = -radius; dz <= radius; dz++) {
                 int x = spawn.getX() + dx, z = spawn.getZ() + dz;
